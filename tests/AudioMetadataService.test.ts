@@ -5,6 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, jest } from "@jest/globals
 import { AudioMetadataService, isAudioCandidate } from "(src)/services/AudioMetadataService";
 import { FileKind } from "(src)/models/interfaces/File";
 import { audioSourceSignature } from "(src)/services/AudioProbeService";
+import type { AudioMetadataRepository } from "(src)/repositories/AudioMetadataRepository";
 
 describe("audio extraction lifecycle", () => {
 	let root: string;
@@ -13,8 +14,9 @@ describe("audio extraction lifecycle", () => {
 	const archive = (root: string, name: string, kind = FileKind.FILE) => ({id: 1, name, parentPath: root,
 		parentHash: "root", fileHash: "hash", size: "1", coverId: "cover", fileKind: kind});
 	const repository = () => ({list: jest.fn<() => Promise<any[]>>().mockResolvedValue([]),
-		claim: jest.fn<() => Promise<string | undefined>>().mockResolvedValue("token"), complete: jest.fn(async () => true),
-		fail: jest.fn(async () => undefined), removeMissing: jest.fn(async () => undefined)});
+		claim: jest.fn<() => Promise<string | undefined>>().mockResolvedValue("token"),
+		complete: jest.fn<AudioMetadataRepository["complete"]>().mockResolvedValue(true),
+		fail: jest.fn(async () => undefined), removeMissing: jest.fn<AudioMetadataRepository["removeMissing"]>().mockResolvedValue(undefined)});
 	const extractor = () => ({getVersion: jest.fn(async () => "test-v1"),
 		detectContainers: jest.fn<(files: string[]) => Promise<any[]>>().mockImplementation(async files => files.map(() => ({container: "mov"}))),
 		probe: jest.fn(async () => ({status: "ready", duration: 10, chapters: [], details: {warnings: []}}))});
